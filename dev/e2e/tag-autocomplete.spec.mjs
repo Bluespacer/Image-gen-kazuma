@@ -1,7 +1,7 @@
 // Feature C: tag suggestions in the Diagnostic Mode review box.
 // Uses whatever tags.csv is installed in the extension folder; skipped if there is none.
 import { test, expect } from "@playwright/test";
-import { EXT, GEN_TIMEOUT, addMessages, openST, openScratchChat, setCheckbox, setSelect, trackExtensionErrors } from "./helpers.mjs";
+import { EXT, GEN_TIMEOUT, addMessages, openST, openScratchChat, setCheckbox, setSelect, trackExtensionErrors, waitForGen } from "./helpers.mjs";
 
 /** A tag from the installed list and a prefix of it, read the same way the extension reads it. */
 async function pickTag(page) {
@@ -103,7 +103,7 @@ test("enlarged image view: the editable prompt gets suggestions too", async ({ p
     await addMessages(page, [{ mes: "She sits by the window, reading." }]);
     const n = await page.evaluate(() => SillyTavern.getContext().chat.length);
     await page.locator("#kazuma_quick_gen").dispatchEvent("click");
-    await page.waitForFunction((n) => SillyTavern.getContext().chat.length > n, n, { timeout: GEN_TIMEOUT });
+    await waitForGen(page, (n) => SillyTavern.getContext().chat.length > n, n, { timeout: GEN_TIMEOUT });
     await expect(page.locator("#kazuma_progress_overlay")).toBeHidden({ timeout: GEN_TIMEOUT });
 
     await page.locator("#chat .mes").last().locator(".mes_img").first().dispatchEvent("click"); // the magnifier opens zoomed, which hides the prompt
