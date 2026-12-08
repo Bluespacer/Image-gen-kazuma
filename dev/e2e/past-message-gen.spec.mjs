@@ -1,6 +1,6 @@
 // Feature A: the per-message camera button generates for THAT message, into its own gallery.
 import { test, expect } from "@playwright/test";
-import { GEN_TIMEOUT, addMessages, openST, openScratchChat, setCheckbox, trackExtensionErrors } from "./helpers.mjs";
+import { GEN_TIMEOUT, addMessages, openST, openScratchChat, setCheckbox, trackExtensionErrors, waitForGen } from "./helpers.mjs";
 
 const BTN = ".kazuma_msg_gen_btn";
 
@@ -50,7 +50,7 @@ test("clicking the button on message N puts the image in message N's gallery", a
     const n = before.length - 3; // the cabin reply: a past message, not the last one
 
     await page.locator(`#chat .mes[mesid="${n}"] ${BTN}`).dispatchEvent("click");
-    await page.waitForFunction((n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) > 0, n, { timeout: GEN_TIMEOUT });
+    await waitForGen(page, (n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) > 0, n, { timeout: GEN_TIMEOUT });
 
     const after = await mediaState(page);
     expect(after.length).toBe(before.length); // no new "Image Gen Kazuma" message appended
@@ -66,12 +66,12 @@ test("swipe right on a past-message image makes a variation in the same gallery"
 
     const n = (await mediaState(page)).length - 3;
     await page.locator(`#chat .mes[mesid="${n}"] ${BTN}`).dispatchEvent("click");
-    await page.waitForFunction((n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) === 1, n, { timeout: GEN_TIMEOUT });
+    await waitForGen(page, (n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) === 1, n, { timeout: GEN_TIMEOUT });
     // Let the first generation fully finish (progress overlay gone) before swiping.
     await expect(page.locator("#kazuma_progress_overlay")).toBeHidden({ timeout: GEN_TIMEOUT });
 
     await page.locator(`#chat .mes[mesid="${n}"] .mes_img_swipe_right`).dispatchEvent("click");
-    await page.waitForFunction((n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) === 2, n, { timeout: GEN_TIMEOUT });
+    await waitForGen(page, (n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) === 2, n, { timeout: GEN_TIMEOUT });
     expect((await mediaState(page))[n].ours).toBe(2);
 });
 
@@ -80,7 +80,7 @@ test("a second click while generating is ignored", async ({ page }) => {
     const btn = page.locator(`#chat .mes[mesid="${n}"] ${BTN}`);
     await btn.dispatchEvent("click");
     await btn.dispatchEvent("click");
-    await page.waitForFunction((n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) > 0, n, { timeout: GEN_TIMEOUT });
+    await waitForGen(page, (n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) > 0, n, { timeout: GEN_TIMEOUT });
     await expect(page.locator("#kazuma_progress_overlay")).toBeHidden({ timeout: GEN_TIMEOUT });
     expect((await mediaState(page))[n].ours).toBe(1);
 });
@@ -95,6 +95,6 @@ test("Diagnostic Mode still shows its review popup, and Send lands in message N"
     await expect(popup.locator(".popup-content textarea")).not.toHaveValue("");
     await popup.locator(".popup-button-ok").click();
 
-    await page.waitForFunction((n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) > 0, n, { timeout: GEN_TIMEOUT });
+    await waitForGen(page, (n) => (SillyTavern.getContext().chat[n].extra?.media?.length || 0) > 0, n, { timeout: GEN_TIMEOUT });
     expect((await mediaState(page))[n].ours).toBe(1);
 });
