@@ -26,6 +26,25 @@ export function trackExtensionErrors(page) {
     return errors;
 }
 
+/**
+ * page.waitForFunction for a generation result, but fail at once when an error toast shows up
+ * instead of sitting out GEN_TIMEOUT. The extension reports failed generations (ComfyUI rejecting
+ * the prompt, LLM errors) only as a toast plus a console error that doesn't name it.
+ */
+export async function waitForGen(page, fn, arg, { timeout = GEN_TIMEOUT } = {}) {
+    // Only toasts that appear from now on: mark any already on screen (they may be ST's, not ours).
+    await page.evaluate(() => document.querySelectorAll("#toast-container .toast-error").forEach((t) => { t.dataset.e2eSeen = "1"; }));
+    const toast = page.locator("#toast-container .toast-error:not([data-e2e-seen])").first();
+    const failed = toast.waitFor({ state: "attached", timeout }).then(
+        async () => {
+            const text = (await toast.textContent().catch(() => "")) || "(no text)";
+            throw new Error(`Error toast while waiting for generation: ${text.trim()} - see ComfyUI's console / ST's server log`);
+        },
+        () => new Promise(() => {}), // timed out or page closed: let the other side decide
+    );
+    return Promise.race([page.waitForFunction(fn, arg, { timeout }), failed]);
+}
+
 export async function openST(page) {
     await page.goto("/");
     await page.waitForFunction(() => window.SillyTavern?.getContext?.().characters?.length > 0, null, { timeout: 60_000 });
