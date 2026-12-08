@@ -722,6 +722,7 @@ async function fetchComfyLists() {
                 modelSel.append(`<option value="${val}">${text}</option>`);
             });
             if (extension_settings[extensionName].selectedModel) modelSel.val(extension_settings[extensionName].selectedModel);
+            warnIfModelMissing();
         }
 
         const samplerRes = await fetch('/api/sd/comfy/samplers', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({ url: comfyUrl }) });
@@ -750,6 +751,20 @@ async function fetchComfyLists() {
     } catch (e) {
         console.warn(`[${extensionName}] Failed to fetch lists.`, e);
     }
+}
+
+/**
+ * A saved checkpoint that ComfyUI no longer has (renamed, replaced by a newer version) would still
+ * be sent, and ComfyUI rejects the whole prompt. The dropdown just shows blank, so say so - once per
+ * name. Only meaningful once the model list has been loaded from ComfyUI.
+ */
+const warnedMissingModels = new Set();
+function warnIfModelMissing() {
+    const saved = extension_settings[extensionName].selectedModel;
+    const modelSel = $("#kazuma_model_list");
+    if (!saved || modelSel.find("option").length <= 1 || modelSel.val() === saved || warnedMissingModels.has(saved)) return;
+    warnedMissingModels.add(saved);
+    toastr.warning(`Checkpoint "${saved}" is not in ComfyUI's model list. Pick one in the Model dropdown.`, "Image Gen Kazuma", { timeOut: 15000 });
 }
 
 async function onTestConnection() {
@@ -1415,6 +1430,7 @@ function applyProfileState(state) {
     // 2. Update UI Elements
     $("#kazuma_workflow_list").val(s.currentWorkflowName);
     $("#kazuma_model_list").val(s.selectedModel);
+    warnIfModelMissing();
     $("#kazuma_sampler_list").val(s.selectedSampler);
     $("#kazuma_scheduler_list").val(s.selectedScheduler);
     renderLoraQuickList();

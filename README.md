@@ -221,6 +221,7 @@ Everything listed here is new in this fork; the rest of the extension is upstrea
 *   Auto-gen fired on a character's greeting: ST tags those events `first_message` and the handler dropped that argument.
 *   Placeholders reached the model verbatim when using a Custom System Prompt Override, or when Include Character Information was unchecked.
 *   The format selector was labelled *Model Style* in the UI but reached the LLM as `Style Constraint:`, so a formatting rule was announced as an art-direction one. Both ends now say **Prompt Instructions**, and *Style Constraint* means what it says. *Extra Instructions* had the same split — it arrived as `Additional Req: , your text`, leading comma and all — and now matches its label and is omitted entirely when empty.
+*   A saved checkpoint that ComfyUI no longer has (renamed, or replaced by a newer version) was still sent, so ComfyUI rejected every prompt while the Model dropdown just showed blank. The extension now warns with the missing name when the model list loads or a profile is applied.
 
 **Removed**
 *   Per-preset temperature and max-tokens controls — they were never sent with the request. Sampling comes from the completion preset attached to the connection profile.
