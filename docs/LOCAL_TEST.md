@@ -5,16 +5,19 @@ prompt quality, real renders and real chats have to be checked on a real install
 parts: an automated e2e suite you run against your own SillyTavern, and a manual checklist for what
 only a person (or a local Claude session driving the browser) can judge.
 
-Setup assumed below: SillyTavern in Docker under WSL2, ComfyUI on the Windows host, extension folder
-on the host, Playwright on Windows.
+Setup assumed below: SillyTavern, ComfyUI and Playwright all running natively on the same Windows
+machine, with this repo cloned into ST's third-party extensions folder as `Image-gen-kazuma`.
 
 ## Before you start (real install)
 
-- In the extension settings, the ComfyUI URL must be `http://host.docker.internal:8188` (not
-  `127.0.0.1`): generation goes through the ST server, which runs inside the container.
-- ComfyUI must be started with `--listen` so the container can reach it.
+- In the extension settings, the ComfyUI URL is `http://127.0.0.1:8188`. Generation goes through
+  the ST server, so this address is resolved on the machine running ST. (Only if ST runs somewhere
+  else, e.g. in Docker, use an address that machine can reach, such as
+  `http://host.docker.internal:8188`, and start ComfyUI with `--listen`.)
 - If the LoRA list is empty, install the bundled `server-plugin/` (see README).
-- Pick a workflow and checkpoint once in the UI, and check one image generates by hand.
+- Pick a workflow and checkpoint once in the UI, and check one image generates by hand. Saved
+  profiles keep their own checkpoint: if you renamed or replaced a model file, re-pick it in every
+  profile that uses it (the extension warns when the saved checkpoint is not in ComfyUI's list).
 - The connection the prompt LLM uses must be working (send one normal chat message first).
 
 ## Part 1 — Automated (Playwright)
@@ -33,7 +36,7 @@ Optional environment variables:
 
 | Variable | Default | Use |
 |---|---|---|
-| `ST_URL` | `http://localhost:8000` | Your SillyTavern, at the Docker-published port. |
+| `ST_URL` | `http://localhost:8000` | Your SillyTavern. |
 | `ST_USER`, `ST_PASS` | unset | Basic-auth credentials if you enabled them. Never commit these. |
 | `ST_CHARACTER` | first character | Character the tests open. |
 | `KAZUMA_GEN_TIMEOUT` | `180000` | Milliseconds to wait for one prompt + render. |
@@ -44,6 +47,9 @@ and generates images into it. Existing chats are not touched. Delete the `kazuma
 afterwards from the chat list.
 
 Results: `npx playwright show-report` opens the HTML report; failures keep a screenshot and a trace.
+If the extension shows an error toast while a test waits for an image, the test fails at once with
+the toast's text instead of waiting for `KAZUMA_GEN_TIMEOUT`; the details are in ComfyUI's console
+and ST's server log.
 
 ### Baseline checks (every branch)
 

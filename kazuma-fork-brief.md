@@ -13,8 +13,8 @@ Read this whole brief before touching code.
 
 - **You (cloud session):** build, unit-test, and smoke-test against **mocks**. No GPU, no real
   ComfyUI, no real LLM, no access to bluespacer's machine.
-- **bluespacer (local, Windows):** real end-to-end testing — ST in Docker/WSL2, ComfyUI on the
-  Windows host, real models, real chats.
+- **bluespacer (local, Windows):** real end-to-end testing — ST and ComfyUI native on Windows
+  (ST was in Docker/WSL2 until 2026-12), real models, real chats.
 
 Consequences:
 1. You cannot judge image quality or prompt quality. Don't claim to. Say what you verified and how.
@@ -306,12 +306,10 @@ scripts unvalidated, and say so.
      Written as a checklist a local Claude session driving his browser could also follow.
 
 ### bluespacer's local environment (for LOCAL_TEST.md)
-- ST runs in Docker under WSL2; ComfyUI runs on the Windows host; extensions live on the host.
-- Because generation goes through the ST server, the ComfyUI URL in settings must be
-  `http://host.docker.internal:8188` (not `127.0.0.1`), and ComfyUI needs `--listen`.
+- ST and ComfyUI both run natively on Windows (ST was in Docker/WSL2 until 2026-12).
+- Generation goes through the ST server, so the ComfyUI URL in settings is `http://127.0.0.1:8188`.
 - The LoRA list is fetched browser-side; if empty, the bundled `server-plugin/` fixes it.
-- Playwright runs on Windows and reaches ST at the Docker-published port (normally
-  `http://localhost:8000`).
+- Playwright runs on Windows and reaches ST at `http://localhost:8000`.
 
 ---
 
