@@ -1962,7 +1962,7 @@ async function openLoraManager() {
             <span class="lm-count opacity50p" style="font-size:12px;"></span>
         </div>
         <small class="opacity50p">Only the LoRAs you pick live here - <b>Add LoRA</b> opens the full searchable list and takes as many as you tick at once. Min/max set that row's slider range, so a LoRA that only behaves between 0 and 0.4 gets a slider for exactly that. Off sends it at strength 0, which changes nothing in the image, and the row stays so you can flip it back. Click a name to swap it for a different file. <b>Trigger words</b> are appended to the prompt whenever that LoRA is on - they are stored against the filename, so you type them once and every profile using that LoRA gets them. <b><i class="fa-solid fa-users"></i> People</b> is for LoRAs that know specific characters: add each one by name with their own trigger words, and those words go into that person's part of the prompt instead of the end.</small>
-        <datalist id="kazuma_subject_names"></datalist>
+        <datalist id="kz-subject-names"></datalist>
     </div>
     `);
 
@@ -1971,7 +1971,7 @@ async function openLoraManager() {
     const ctx = getContext();
     const personaNames = Object.values(ctx.powerUserSettings?.personas || {});
     const suggest = [...new Set([...(ctx.characters || []).map(c => c.name), ...personaNames].filter(Boolean))].sort();
-    $content.find('#kazuma_subject_names').append(suggest.map(n => $('<option>').attr('value', n)));
+    $content.find('datalist').append(suggest.map(n => $('<option>').attr('value', n)));
     // Which rows have their people list open, by filename, so a refresh doesn't fold them back up.
     const openPeople = new Set();
 
@@ -2035,7 +2035,7 @@ async function openLoraManager() {
             people().forEach((person, j) => {
                 const $p = $(`
                 <div class="kz-subject">
-                    <input type="text" class="text_pole kz-s-name" list="kazuma_subject_names" placeholder="Name, as in the chat">
+                    <input type="text" class="text_pole kz-s-name" list="kz-subject-names" placeholder="Name, as in the chat">
                     <input type="text" class="text_pole kz-s-trigger" placeholder="This person's trigger words">
                     <div class="menu_button kz-s-del" title="Remove this person"><i class="fa-solid fa-xmark"></i></div>
                 </div>`);
