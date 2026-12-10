@@ -169,6 +169,17 @@ under *General*.
     LoRA on for the messages that need it and off again afterwards; the words follow the toggle, so
     the prompt never mentions a character LoRA that isn't loaded. They are keyed by filename rather
     than stored in the profile, so a LoRA you use in five profiles is typed once.
+*   **People** (<i class="fa-solid fa-users"></i> on each row) is for LoRAs that know specific
+    characters, one trigger per person. Add each person by name - as they are called in the chat:
+    a character card, a persona, or one of several characters inside one card - with that person's
+    own trigger words (several tags are fine, e.g. `xyz_alice, green_eyes`). While the LoRA is on,
+    the prompt LLM is told to mark each of these people as `[[Name]]`, and each marker is replaced
+    with that person's words exactly as typed - in a BREAK format, at the start of that person's
+    segment. The same character can have different words in different LoRAs. The saved image
+    prompt keeps the markers, so a swipe uses whatever is set up at that moment; a marker for
+    someone with no words (LoRA off, unknown name) is simply removed. If the model writes no
+    markers at all, a prompt with BREAKs gets {{char}}'s words in segment 2 and the persona's in
+    segment 3; any other prompt gets {{char}}'s words in front.
 *   The drawer keeps the day-to-day controls — one row per LoRA, a checkbox and a weight slider.
     Off means strength `0`, and the row stays put so you can flip it back.
 *   **Import from workflow** lifts the LoRAs you hardcoded into a Power Lora Loader into the list,
@@ -199,6 +210,7 @@ Everything listed here is new in this fork; the rest of the extension is upstrea
 *   **Unlimited LoRAs.** Upstream had four fixed slots; a fifth meant editing the workflow JSON. LoRAs are now a managed list with a searchable picker, per-LoRA slider ranges and on/off toggles. Point the first slot of an [rgthree-comfy](https://github.com/rgthree/rgthree-comfy) Power Lora Loader at `*lora*`/`*lorawt*` and the extension writes every configured LoRA into the node at generation time — that node is the one soft requirement this fork adds. Numbered `*lora2*` placeholders still drive classic `LoraLoader` chains without it.
 *   **Positive prompt suffix.** Upstream had a negative override and nothing on the positive side. The suffix is appended to whatever the LLM writes, and lives in the profile alongside the LoRA list.
 *   **Per-LoRA trigger words.** Upstream had nowhere to put them, so triggers went into the prompt by hand and had to be edited back out the moment the LoRA came off. Each LoRA now carries its own, appended only while it is on, keyed by filename so they are typed once and shared across profiles.
+*   **Per-person trigger words for multi-character LoRAs.** A LoRA that knows several people needs each person's trigger next to that person, not at the end of the prompt. Each LoRA row now has a People list (name + trigger words); the prompt LLM marks people as `[[Name]]` and the code puts in the exact words, inside that person's BREAK segment. Works for any number of people and for prose prompts too. Nothing changes until a People list is filled in.
 *   **Server-routed generation.** Requests to ComfyUI go through the SillyTavern server instead of your browser, so the URL resolves on the SillyTavern machine: no CORS flag, and ComfyUI never has to be reachable from your phone.
 *   **LoRA list server plugin.** Optional plugin under `server-plugin/` that fetches the LoRA list server-side, the one list SillyTavern has no proxy route for. Falls back to asking ComfyUI directly when it isn't mounted.
 *   **Compression format and quality.** Upstream hardcoded JPEG at 0.9; the toggle now reveals a JPEG/WebP select and a quality slider, and the saved extension is read back from the canvas so a browser that can't encode WebP doesn't leave a mislabeled file.
