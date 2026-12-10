@@ -123,9 +123,14 @@ two or three chat moments for every format, so they're comparable.
       are added afterwards; check the final prompt in the enlarged image view has them once).
 - [ ] Booru 1p with Character Appearance empty and Include Tracker off: still sensible tags, no
       "CHARACTER DESCRIPTION" / "SCENE STATE" text leaking into the output.
-- [ ] **Booru, 2 people, BREAK**: exactly two ` BREAK ` separators. Segment 1 has the count tags
-      (`1girl, 1boy` …), interaction/pose, framing, room, `masterpiece`; segment 2 only {{char}}'s
-      hair/outfit/emotion/gaze; segment 3 only {{user}}'s. Note any attribute in the wrong segment.
+- [ ] **Booru, 2 people, BREAK**: exactly three ` BREAK ` separators. Segment 1 starts with
+      `masterpiece, best_quality`, then the count tags (`1girl, 1boy` …), interaction/pose, framing;
+      segment 2 only {{char}}'s hair/outfit/emotion/gaze; segment 3 only {{user}}'s; segment 4
+      `indoors` + room. In the final prompt (enlarged image view) LoRA triggers and the Positive
+      Prompt Suffix come after the room, not in {{user}}'s segment. Note any attribute in the
+      wrong segment.
+- [ ] Booru 2p with a tracker that has a `Location` field: the room tags follow it. Without one:
+      the room still comes from the message text.
 - [ ] Booru 2p image, with a BREAK-aware encoder (smZ "CLIP Text Encode++") in the workflow: the two
       people keep their own hair/outfit colors. Then with stock CLIPTextEncode: expect bleed.
 - [ ] **Natural language (detailed review)**: output is one prose prompt with no headers, bullets,
