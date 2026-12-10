@@ -42,11 +42,18 @@ assert.match(booru_1p, /\n9\. Always output `indoors`/);
 assert.match(booru_1p, /\n10\. masterpiece/);
 assert.doesNotMatch(booru_1p, /BREAK/);
 
-// booru_2p: exactly two BREAK separators, three segments, A/B assignment, no cross-contamination.
-assert.match(booru_2p, /exactly two BREAK separators/);
+// booru_2p: exactly three BREAK separators, four segments, A/B assignment, no cross-contamination.
+assert.match(booru_2p, /exactly three BREAK separators/);
 const template = booru_2p.split("\n").find((l) => l.startsWith("SEGMENT 1"));
-assert.equal(template, "SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3");
-assert.equal(template.match(/ BREAK /g).length, 2);
+assert.equal(template, "SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3 BREAK SEGMENT 4");
+assert.equal(template.match(/ BREAK /g).length, 3);
+// Quality leads the shared segment; the room goes last, where the suffix gets appended.
+const seg = (n) => booru_2p.split(`Segment ${n} —`)[1].split(/\nSegment \d —|\nRules:/)[0];
+assert.match(seg(1), /^ shared composition[\s\S]*\n1\. masterpiece, best_quality/);
+assert.doesNotMatch(seg(1), /indoors/);
+assert.match(seg(4), /indoors/);
+assert.match(seg(4), /Location field in SCENE STATE if present, otherwise from the scene text/);
+assert.match(seg(2), /StateOfDress/);
 assert.ok(booru_2p.includes("`1girl, 1boy`") && booru_2p.includes("`2girls`") && booru_2p.includes("`2boys`"));
 assert.ok(booru_2p.includes("Person A is {{char}}. Person B is {{user}}"));
 assert.match(booru_2p, /Never put a person's attributes in the other person's segment/);

@@ -97,34 +97,39 @@ Rules:
 
 // First draft, meant to be tuned. BREAK only splits the prompt if the workflow's text encoder
 // understands it (e.g. smZ "CLIP Text Encode++"); ComfyUI's stock CLIPTextEncode reads it as a word.
-const BOORU_2P_INSTRUCTION = `You output a booru tag string for WAI-Illustrious SDXL describing exactly two people, split into three segments.
+// Four segments, not three: the Positive Prompt Suffix and LoRA triggers are appended after the
+// LLM runs, so whatever segment comes last receives them. Ending on the shared environment keeps
+// them out of person B's segment.
+const BOORU_2P_INSTRUCTION = `You output a booru tag string for WAI-Illustrious SDXL describing exactly two people, split into four segments.
 Output only the tag string. No prose, no markdown, no explanations, no line breaks.
 
 ${BOORU_INPUTS}
 Person A is {{char}}. Person B is {{user}}, unless the scene makes another character the second subject.
 
-Output exactly three comma-separated segments joined by \` BREAK \` (exactly two BREAK separators, uppercase, with a space on each side):
-SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3
+Output exactly four comma-separated segments joined by \` BREAK \` (exactly three BREAK separators, uppercase, with a space on each side):
+SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3 BREAK SEGMENT 4
 
-Segment 1 — shared scene, in this order:
-1. Subject-count tags: \`1girl, 1boy\`, \`2girls\` or \`2boys\`, matching the two people.
-2. The interaction between them and its pose tags, as applicable from: ${BOORU_VOCAB.pose}
-3. Any additional focus or action tags that capture the key narrative detail of the scene.
-4. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level): ${BOORU_VOCAB.angle}
-5. Always output \`indoors\` plus 1–2 specific room tags derived from the Location field (e.g. \`bedroom\`, \`castle_interior\`). Never use corridor, hallway, staircase, or outdoor tags. Never add any person, crowd, or character to the background tags.
-6. masterpiece
+Segment 1 — shared composition, in this order:
+1. masterpiece, best_quality
+2. Subject-count tags: \`1girl, 1boy\`, \`2girls\` or \`2boys\`, matching the two people.
+3. The interaction between them and its pose tags, as applicable from: ${BOORU_VOCAB.pose} (use each person's PostureAndInteraction field in SCENE STATE, if present)
+4. Any additional focus or action tags that capture the key narrative detail of the scene.
+5. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level): ${BOORU_VOCAB.angle}
 
 Segment 2 — person A only:
 1. Static appearance: hair color, hair length, eye color, body type (from CHARACTER DESCRIPTION, if present).
-2. Visible outfit only (top to bottom) from person A's Outfit field in SCENE STATE, if present. Do not include underwear or intimate clothing unless it is visibly exposed in the scene.
+2. Visible outfit only (top to bottom) from person A's Outfit field in SCENE STATE, if present, adjusted by their StateOfDress field, if present (leave out what has been removed). Do not include underwear or intimate clothing unless it is visibly exposed in the scene.
 3. 1–5 emotion tags selected from: ${BOORU_VOCAB.emotion}
 4. Exactly 1 gaze tag from: ${BOORU_VOCAB.gaze}
 
 Segment 3 — person B only: the same four fields as segment 2, for person B.
 
+Segment 4 — environment only:
+1. Always output \`indoors\` plus 1–2 specific room tags, derived from the Location field in SCENE STATE if present, otherwise from the scene text (e.g. \`bedroom\`, \`castle_interior\`). Never use corridor, hallway, staircase, or outdoor tags. Never add any person, crowd, or character to the background tags.
+
 Rules:
 - Never put a person's attributes in the other person's segment. Each person's hair, eyes, body, outfit, emotion and gaze appear only in that person's segment.
-- No subject-count, pose, framing, angle or room tags in segments 2 and 3.
+- No person attributes in segments 1 and 4. No subject-count, pose, framing, angle or room tags in segments 2 and 3. No room tags outside segment 4.
 - Only include tags that apply to the current scene.
 - Aim for concise output (~60 tags or fewer in total).`;
 
