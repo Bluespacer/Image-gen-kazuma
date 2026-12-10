@@ -2,7 +2,7 @@
 // The detailed formats (booru_1p, booru_2p, natural_detailed) and the anti-roleplay guard.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ANTI_ROLEPLAY_GUARD, PROMPT_FORMATS } from "./prompt-knobs.js";
+import { ANTI_ROLEPLAY_GUARD, BOORU_VOCAB, PROMPT_FORMATS } from "./prompt-knobs.js";
 
 const { booru_1p, booru_2p, natural_detailed } = PROMPT_FORMATS;
 
@@ -25,8 +25,13 @@ const VOCAB = [
     "portrait, cowboy_shot, upper_body, full_body, profile",
     "from_above, from_behind, from_below, from_side",
 ];
+const POSE = VOCAB[2];
 for (const [name, text] of [["booru_1p", booru_1p], ["booru_2p", booru_2p]]) {
-    for (const list of VOCAB) assert.ok(text.includes(list), `${name} lacks vocabulary: ${list.slice(0, 40)}...`);
+    // booru_2p carries the pose list split in two (checked below), not verbatim.
+    for (const list of VOCAB) {
+        if (name === "booru_2p" && list === POSE) continue;
+        assert.ok(text.includes(list), `${name} lacks vocabulary: ${list.slice(0, 40)}...`);
+    }
     // LoRA syntax and trigger words are appended after the LLM runs; the LLM must not emit them.
     assert.doesNotMatch(text, /lora|<lora:|CHARACTER PREFIX|trigger/i, `${name} mentions LoRA syntax`);
     // Inputs mapped to what this extension actually sends, both optional.
@@ -56,7 +61,21 @@ assert.match(seg(4), /Location field in SCENE STATE if present, otherwise from t
 assert.match(seg(2), /StateOfDress/);
 // Each person segment opens with that person's own 1girl / 1boy; segment 3 repeats all of seg 2's fields.
 assert.match(seg(2), /\n1\. This person's own count tag: `1girl` or `1boy`\./);
-assert.match(seg(3), /same five fields/);
+assert.match(seg(3), /same six fields/);
+// Pose split: what the pair does together is shared, what one person does on their own is theirs.
+const tags = (s) => s.split(", ");
+assert.equal(BOORU_VOCAB.pose, POSE, "booru_1p's pose list is unchanged");
+assert.ok(seg(1).includes(BOORU_VOCAB.interaction) && !seg(1).includes(BOORU_VOCAB.posture));
+assert.ok(seg(2).includes(BOORU_VOCAB.posture) && !seg(2).includes(BOORU_VOCAB.interaction));
+assert.ok(!booru_2p.includes(POSE), "booru_2p offers the split lists, not the mixed one");
+// Every pose tag lands in exactly one of the two; the only new tags are the pair interactions.
+const split = [...tags(BOORU_VOCAB.interaction), ...tags(BOORU_VOCAB.posture)];
+assert.equal(new Set(split).size, split.length, "a tag is in both lists");
+assert.deepEqual(tags(POSE).filter((t) => !split.includes(t)), [], "a pose tag was dropped");
+assert.deepEqual(split.filter((t) => !tags(POSE).includes(t)).sort(), ["holding_hands", "hug", "kiss"]);
+for (const t of ["standing", "sitting", "own_hands_clasped", "crossed_arms"]) assert.ok(tags(BOORU_VOCAB.posture).includes(t), t);
+assert.match(seg(2), /`standing` in both/);
+assert.match(booru_2p, /No person attributes in segments 1 and 4, including one-person posture tags/);
 assert.ok(booru_2p.includes("`1girl, 1boy`") && booru_2p.includes("`2girls`") && booru_2p.includes("`2boys`"));
 assert.ok(booru_2p.includes("Person A is {{char}}. Person B is {{user}}"));
 assert.match(booru_2p, /Never put a person's attributes in the other person's segment/);
