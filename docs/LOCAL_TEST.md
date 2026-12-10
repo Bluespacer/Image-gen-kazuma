@@ -134,7 +134,7 @@ two or three chat moments for every format, so they're comparable.
       "CHARACTER DESCRIPTION" / "SCENE STATE" text leaking into the output.
 - [ ] **Booru, 2 people, BREAK**: exactly three ` BREAK ` separators. Segment 1 starts with
       `masterpiece, best_quality`, then the count tags (`1girl, 1boy` …), interaction/pose, framing;
-      segment 2 only {{char}}'s hair/outfit/emotion/gaze; segment 3 only {{user}}'s; segment 4
+      segment 2 starts with {{char}}'s own `1girl`/`1boy`, then only {{char}}'s hair/outfit/emotion/gaze; segment 3 only {{user}}'s; segment 4
       `indoors` + room. In the final prompt (enlarged image view) LoRA triggers and the Positive
       Prompt Suffix come after the room, not in {{user}}'s segment. Note any attribute in the
       wrong segment.

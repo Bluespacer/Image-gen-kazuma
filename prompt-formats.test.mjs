@@ -54,6 +54,9 @@ assert.doesNotMatch(seg(1), /indoors/);
 assert.match(seg(4), /indoors/);
 assert.match(seg(4), /Location field in SCENE STATE if present, otherwise from the scene text/);
 assert.match(seg(2), /StateOfDress/);
+// Each person segment opens with that person's own 1girl / 1boy; segment 3 repeats all of seg 2's fields.
+assert.match(seg(2), /\n1\. This person's own count tag: `1girl` or `1boy`\./);
+assert.match(seg(3), /same five fields/);
 assert.ok(booru_2p.includes("`1girl, 1boy`") && booru_2p.includes("`2girls`") && booru_2p.includes("`2boys`"));
 assert.ok(booru_2p.includes("Person A is {{char}}. Person B is {{user}}"));
 assert.match(booru_2p, /Never put a person's attributes in the other person's segment/);

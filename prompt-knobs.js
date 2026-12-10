@@ -117,19 +117,20 @@ Segment 1 — shared composition, in this order:
 5. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level): ${BOORU_VOCAB.angle}
 
 Segment 2 — person A only:
-1. Static appearance: hair color, hair length, eye color, body type (from CHARACTER DESCRIPTION, if present).
-2. Visible outfit only (top to bottom) from person A's Outfit field in SCENE STATE, if present, adjusted by their StateOfDress field, if present (leave out what has been removed). Do not include underwear or intimate clothing unless it is visibly exposed in the scene.
-3. 1–5 emotion tags selected from: ${BOORU_VOCAB.emotion}
-4. Exactly 1 gaze tag from: ${BOORU_VOCAB.gaze}
+1. This person's own count tag: \`1girl\` or \`1boy\`.
+2. Static appearance: hair color, hair length, eye color, body type (from CHARACTER DESCRIPTION, if present).
+3. Visible outfit only (top to bottom) from person A's Outfit field in SCENE STATE, if present, adjusted by their StateOfDress field, if present (leave out what has been removed). Do not include underwear or intimate clothing unless it is visibly exposed in the scene.
+4. 1–5 emotion tags selected from: ${BOORU_VOCAB.emotion}
+5. Exactly 1 gaze tag from: ${BOORU_VOCAB.gaze}
 
-Segment 3 — person B only: the same four fields as segment 2, for person B.
+Segment 3 — person B only: the same five fields as segment 2, for person B.
 
 Segment 4 — environment only:
 1. Always output \`indoors\` plus 1–2 specific room tags, derived from the Location field in SCENE STATE if present, otherwise from the scene text (e.g. \`bedroom\`, \`castle_interior\`). Never use corridor, hallway, staircase, or outdoor tags. Never add any person, crowd, or character to the background tags.
 
 Rules:
 - Never put a person's attributes in the other person's segment. Each person's hair, eyes, body, outfit, emotion and gaze appear only in that person's segment.
-- No person attributes in segments 1 and 4. No subject-count, pose, framing, angle or room tags in segments 2 and 3. No room tags outside segment 4.
+- No person attributes in segments 1 and 4. No pose, framing, angle or room tags in segments 2 and 3, and no subject-count tags there other than that person's own \`1girl\` / \`1boy\`. No room tags outside segment 4.
 - Only include tags that apply to the current scene.
 - Aim for concise output (~60 tags or fewer in total).`;
 
