@@ -8,8 +8,9 @@ import {
     importLorasFromPowerNode, makeLora, migrateAppearanceToCharacters, migrateSettingsToProfiles,
     powerNodeIsClaimed, resolveLoraPlaceholder, speakerAvatar, writePowerLoraNode,
 } from "./loras.js";
-import { PERSPECTIVES, PROMPT_FORMATS, STYLE_CONSTRAINTS, pickInstruction } from "./prompt-knobs.js";
+import { ANTI_ROLEPLAY_GUARD, PERSPECTIVES, PROMPT_FORMATS, STYLE_CONSTRAINTS, pickInstruction } from "./prompt-knobs.js";
 import { historyWindow, latestTrackerUpTo, resolveSceneIndex } from "./scene-target.js";
+import { activeSubjects, markerInstruction, resolveSubjectMarkers, tidyBreaks, underscoresToSpaces } from "./subject-triggers.js";
 
 const extensionName = "Image-gen-kazuma";
 const extensionFolderPath = `scripts/extensions/third-party/${extensionName}`;
@@ -88,6 +89,8 @@ const defaultSettings = {
     loras: [],
     // filename -> trigger words. Global, not per profile: see collectLoraTriggers.
     loraTriggers: {},
+    // filename -> [{ name, trigger }]: who a multi-character LoRA knows. Global, see subject-triggers.js.
+    loraSubjects: {},
     imgWidth: 1024,
     imgHeight: 1024,
     autoGenEnabled: false,
@@ -113,6 +116,8 @@ const defaultSettings = {
     promptPerspectiveCustom: "",
     promptRole: "engineer",
     promptExtra: "",
+    // Only used on the current-preset path; see ANTI_ROLEPLAY_GUARD.
+    antiRoleplayGuard: true,
     // Appearance belongs to the character, not the profile: avatar filename -> description.
     charAppearances: {},
     profiles: {},
@@ -198,6 +203,7 @@ async function loadSettings() {
     $("#kazuma_prompt_persp").val(extension_settings[extensionName].promptPerspective || "scene");
     $("#kazuma_prompt_persp_custom").val(extension_settings[extensionName].promptPerspectiveCustom || "");
     $("#kazuma_prompt_role").val(extension_settings[extensionName].promptRole || "engineer");
+    $("#kazuma_anti_rp_guard").prop("checked", extension_settings[extensionName].antiRoleplayGuard !== false);
     $("#kazuma_prompt_extra").val(extension_settings[extensionName].promptExtra || "");
     refreshAppearanceField();
     toggleCustomPromptInputs();
@@ -837,9 +843,12 @@ async function onGeneratePrompt(opts = {}) {
         const perspInst = pickInstruction(s.promptPerspective, PERSPECTIVES, s.promptPerspectiveCustom) || PERSPECTIVES.scene;
 
         const lines = [
+            // The chat preset's roleplay instructions sit right above this on the quiet-prompt path.
+            !useOwnProfile && s.antiRoleplayGuard !== false && ANTI_ROLEPLAY_GUARD,
             `Task: ${role.task}`,
             "The character is {{char}}; the user/persona is {{user}}.",
             appearance && `{{char}}'s appearance: ${appearance}\nUse this wording for {{char}}, in preference to any other description of them.\nYou must incorporate the description in every prompt in some manner.\n`,
+            markerInstruction(activeSubjects(s.loras, s.loraSubjects)),
             `Scene: "${tracker}${lastMessage}"`,
             `Prompt Instructions: ${formatInst}`,
             styleInst && `Style Constraint: ${styleInst}`,
@@ -958,6 +967,9 @@ function injectParamsIntoWorkflow(workflow, promptText, finalSeed) {
 
     // Triggers of the LoRAs that are on, then the profile-wide suffix, appended after whatever the
     // model wrote. Toggling a LoRA carries its trigger words with it.
+    // [[Name]] markers become that person's trigger words, inside the segment the LLM put them in.
+    const ctx = getContext();
+    promptText = resolveSubjectMarkers(underscoresToSpaces(tidyBreaks(promptText)), activeSubjects(loras, s.loraSubjects), { charName: ctx.name2, personaName: ctx.name1 });
     const extras = [collectLoraTriggers(loras, s.loraTriggers), (s.customPositive || "").trim()].filter(Boolean);
     promptText = [promptText, ...extras].filter(Boolean).join(", ");
     let seedInjected = false;
@@ -1249,6 +1261,7 @@ jQuery(async () => {
         $("#kazuma_prompt_persp").on("change", (e) => { extension_settings[extensionName].promptPerspective = $(e.target).val(); toggleCustomPromptInputs(); saveSettingsDebounced(); });
         $("#kazuma_prompt_persp_custom").on("input", (e) => { extension_settings[extensionName].promptPerspectiveCustom = $(e.target).val(); saveSettingsDebounced(); });
         $("#kazuma_prompt_role").on("change", (e) => { extension_settings[extensionName].promptRole = $(e.target).val(); saveSettingsDebounced(); });
+        $("#kazuma_anti_rp_guard").on("change", (e) => { extension_settings[extensionName].antiRoleplayGuard = $(e.target).prop("checked"); saveSettingsDebounced(); });
         $("#kazuma_prompt_extra").on("input", (e) => { extension_settings[extensionName].promptExtra = $(e.target).val(); saveSettingsDebounced(); });
         $("#kazuma_char_appearance").on("input", (e) => {
             const key = appearanceKey(getCurrentLinkTargets());
@@ -1948,11 +1961,19 @@ async function openLoraManager() {
             <div class="menu_button lm-clear" title="Empty this profile's LoRA list"><i class="fa-solid fa-broom"></i> Remove all</div>
             <span class="lm-count opacity50p" style="font-size:12px;"></span>
         </div>
-        <small class="opacity50p">Only the LoRAs you pick live here - <b>Add LoRA</b> opens the full searchable list and takes as many as you tick at once. Min/max set that row's slider range, so a LoRA that only behaves between 0 and 0.4 gets a slider for exactly that. Off sends it at strength 0, which changes nothing in the image, and the row stays so you can flip it back. Click a name to swap it for a different file. <b>Trigger words</b> are appended to the prompt whenever that LoRA is on - they are stored against the filename, so you type them once and every profile using that LoRA gets them.</small>
+        <small class="opacity50p">Only the LoRAs you pick live here - <b>Add LoRA</b> opens the full searchable list and takes as many as you tick at once. Min/max set that row's slider range, so a LoRA that only behaves between 0 and 0.4 gets a slider for exactly that. Off sends it at strength 0, which changes nothing in the image, and the row stays so you can flip it back. Click a name to swap it for a different file. <b>Trigger words</b> are appended to the prompt whenever that LoRA is on - they are stored against the filename, so you type them once and every profile using that LoRA gets them. <b><i class="fa-solid fa-users"></i> People</b> is for LoRAs that know specific characters: add each one by name with their own trigger words, and those words go into that person's part of the prompt instead of the end.</small>
+        <datalist id="kz-subject-names"></datalist>
     </div>
     `);
 
     const $rows = $content.find('.lm-rows');
+    // Suggestions only - any name can be typed, e.g. one of several characters inside one card.
+    const ctx = getContext();
+    const personaNames = Object.values(ctx.powerUserSettings?.personas || {});
+    const suggest = [...new Set([...(ctx.characters || []).map(c => c.name), ...personaNames].filter(Boolean))].sort();
+    $content.find('datalist').append(suggest.map(n => $('<option>').attr('value', n)));
+    // Which rows have their people list open, by filename, so a refresh doesn't fold them back up.
+    const openPeople = new Set();
 
     const refresh = () => {
         const profile = getActiveProfile();
@@ -1969,9 +1990,11 @@ async function openLoraManager() {
                 <label class="kz-lbl">min<input type="number" class="text_pole kz-min" step="0.05" style="width:60px;"></label>
                 <label class="kz-lbl">max<input type="number" class="text_pole kz-max" step="0.05" style="width:60px;"></label>
                 <label class="kz-lbl">wt<input type="number" class="text_pole kz-wt" style="width:60px;"></label>
+                <div class="menu_button kz-people" title="People in this LoRA, each with their own trigger words"><i class="fa-solid fa-users"></i> <span class="kz-people-count"></span></div>
                 <div class="menu_button kz-up" title="Move up"><i class="fa-solid fa-arrow-up"></i></div>
                 <div class="menu_button kz-del" title="Remove"><i class="fa-solid fa-trash"></i></div>
                 <input type="text" class="text_pole kz-trigger" placeholder="Trigger words — added to the prompt while this LoRA is on">
+                <div class="kz-subjects"></div>
             </div>`);
 
             const missing = lora.name && availableLoras.length && !availableLoras.includes(lora.name);
@@ -1993,6 +2016,42 @@ async function openLoraManager() {
                 else delete s.loraTriggers[lora.name];
                 saveSettingsDebounced();
             });
+
+            // Per-person triggers, stored like loraTriggers: global, keyed by filename.
+            const people = () => s.loraSubjects?.[lora.name] || [];
+            const savePeople = (list) => {
+                s.loraSubjects = s.loraSubjects || {};
+                if (list.length) s.loraSubjects[lora.name] = list;
+                else delete s.loraSubjects[lora.name];
+                saveSettingsDebounced();
+            };
+            const $people = $row.find('.kz-subjects').toggle(!!lora.name && openPeople.has(lora.name));
+            $row.find('.kz-people-count').text(people().filter(p => p.name?.trim()).length || '');
+            $row.find('.kz-people').toggleClass('disabled', !lora.name).on('click', () => {
+                if (!lora.name) return;
+                if (openPeople.has(lora.name)) openPeople.delete(lora.name); else openPeople.add(lora.name);
+                refresh();
+            });
+            people().forEach((person, j) => {
+                const $p = $(`
+                <div class="kz-subject">
+                    <input type="text" class="text_pole kz-s-name" list="kz-subject-names" placeholder="Name, as in the chat">
+                    <input type="text" class="text_pole kz-s-trigger" placeholder="This person's trigger words">
+                    <div class="menu_button kz-s-del" title="Remove this person"><i class="fa-solid fa-xmark"></i></div>
+                </div>`);
+                $p.find('.kz-s-name').val(person.name || '').on('input', function () {
+                    const list = people(); list[j] = { ...list[j], name: this.value }; savePeople(list);
+                    $row.find('.kz-people-count').text(list.filter(p => p.name?.trim()).length || '');
+                });
+                $p.find('.kz-s-trigger').val(person.trigger || '').on('input', function () {
+                    const list = people(); list[j] = { ...list[j], trigger: this.value }; savePeople(list);
+                });
+                $p.find('.kz-s-del').on('click', () => { savePeople(people().filter((_, k) => k !== j)); refresh(); });
+                $people.append($p);
+            });
+            $('<div class="menu_button kz-s-add"><i class="fa-solid fa-user-plus"></i> Add person</div>')
+                .on('click', () => { savePeople([...people(), { name: '', trigger: '' }]); refresh(); })
+                .appendTo($people);
 
             $row.find('.kz-name').on('click', async function () {
                 const [picked] = await pickLoras({ single: true, exclude: s.loras.map(l => l.name).filter(n => n && n !== lora.name) });
@@ -2054,7 +2113,7 @@ async function openLoraManager() {
     $content.find('.lm-clear').on('click', () => {
         if (!s.loras.length) return;
         if (!confirm(`Remove all ${s.loras.length} LoRAs from "${getActiveProfile()?.name || 'this profile'}"?`)) return;
-        // loraTriggers is deliberately left alone: it is global and keyed by filename, so the words
+        // loraTriggers (and loraSubjects) are deliberately left alone: it is global and keyed by filename, so the words
         // are still there if the same file comes back. Only LoRAs in the list are ever read from it.
         s.loras.length = 0;
         saveSettingsDebounced();
