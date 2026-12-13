@@ -63,7 +63,10 @@ assert.match(seg(4), /Location field in SCENE STATE if present, otherwise from t
 assert.match(seg(2), /StateOfDress/);
 // Each person segment opens with that person's own 1girl / 1boy; segment 3 repeats all of seg 2's fields.
 assert.match(seg(2), /\n1\. This person's own count tag: `1girl` or `1boy`\./);
-assert.match(seg(3), /same six fields/);
+assert.match(seg(3), /same seven fields/);
+// One person's state (unconscious, restrained, …) is theirs too, not the shared segment's.
+assert.match(seg(1), /A state or action of one person only \(unconscious, restrained/);
+assert.match(seg(2), /\n5\. This person's own state and action tags/);
 // Pose split: what the pair does together is shared, what one person does on their own is theirs.
 const tags = (s) => s.split(", ");
 assert.equal(BOORU_VOCAB.pose, POSE, "booru_1p's pose list is unchanged");
@@ -77,7 +80,7 @@ assert.deepEqual(tags(POSE).filter((t) => !split.includes(t)), [], "a pose tag w
 assert.deepEqual(split.filter((t) => !tags(POSE).includes(t)).sort(), ["holding_hands", "hug", "kiss"]);
 for (const t of ["standing", "sitting", "own_hands_clasped", "crossed_arms"]) assert.ok(tags(BOORU_VOCAB.posture).includes(t), t);
 assert.match(seg(2), /`standing` in both/);
-assert.match(booru_2p, /No person attributes in segments 1 and 4, including one-person posture tags/);
+assert.match(booru_2p, /No person attributes in segments 1 and 4, including one person's own posture, state or action tags/);
 assert.ok(booru_2p.includes("`1girl, 1boy`") && booru_2p.includes("`2girls`") && booru_2p.includes("`2boys`"));
 assert.ok(booru_2p.includes("Person A is {{char}}. Person B is {{user}}"));
 assert.match(booru_2p, /Never put a person's attributes in the other person's segment/);
