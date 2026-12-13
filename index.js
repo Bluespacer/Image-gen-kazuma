@@ -10,7 +10,7 @@ import {
 } from "./loras.js";
 import { ANTI_ROLEPLAY_GUARD, PERSPECTIVES, PROMPT_FORMATS, STYLE_CONSTRAINTS, pickInstruction } from "./prompt-knobs.js";
 import { historyWindow, latestTrackerUpTo, resolveSceneIndex } from "./scene-target.js";
-import { activeSubjects, markerInstruction, resolveSubjectMarkers, tidyBreaks } from "./subject-triggers.js";
+import { activeSubjects, markerInstruction, resolveSubjectMarkers, tidyBreaks, underscoresToSpaces } from "./subject-triggers.js";
 
 const extensionName = "Image-gen-kazuma";
 const extensionFolderPath = `scripts/extensions/third-party/${extensionName}`;
@@ -969,7 +969,7 @@ function injectParamsIntoWorkflow(workflow, promptText, finalSeed) {
     // model wrote. Toggling a LoRA carries its trigger words with it.
     // [[Name]] markers become that person's trigger words, inside the segment the LLM put them in.
     const ctx = getContext();
-    promptText = resolveSubjectMarkers(tidyBreaks(promptText), activeSubjects(loras, s.loraSubjects), { charName: ctx.name2, personaName: ctx.name1 });
+    promptText = resolveSubjectMarkers(underscoresToSpaces(tidyBreaks(promptText)), activeSubjects(loras, s.loraSubjects), { charName: ctx.name2, personaName: ctx.name1 });
     const extras = [collectLoraTriggers(loras, s.loraTriggers), (s.customPositive || "").trim()].filter(Boolean);
     promptText = [promptText, ...extras].filter(Boolean).join(", ");
     let seedInjected = false;

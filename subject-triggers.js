@@ -20,7 +20,11 @@ const BREAK_SPLIT = /(\s*\bBREAK\b\s*)/;
 /** `a, BREAK b` / `a BREAK, b` -> `a BREAK b`: BREAK is a separator, not a tag. */
 export const tidyBreaks = (text) => text && String(text).replace(/[\s,]*\bBREAK\b[\s,]*/g, " BREAK ");
 
-const key = (name) => String(name || "").trim().toLowerCase();
+/** `long_hair` -> `long hair`, the form Illustrious learned and fewer tokens. [[Name]] markers keep theirs. */
+export const underscoresToSpaces = (text) => text && String(text).replace(/\[\[[^\]]*\]\]|_/g, m => m === "_" ? " " : m);
+
+// `long_hair` and `long hair` are one tag (and one name) when matching.
+const key = (name) => String(name || "").trim().toLowerCase().replace(/_/g, " ");
 const splitTags = (text) => String(text || "").split(",").map(t => t.trim()).filter(Boolean);
 
 /**

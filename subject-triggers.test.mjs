@@ -1,6 +1,6 @@
 // Run: node subject-triggers.test.mjs
 import assert from "node:assert/strict";
-import { activeSubjects, isTagList, markerInstruction, resolveSubjectMarkers, tidyBreaks } from "./subject-triggers.js";
+import { activeSubjects, isTagList, markerInstruction, resolveSubjectMarkers, tidyBreaks, underscoresToSpaces } from "./subject-triggers.js";
 
 const on = (name) => ({ name, enabled: true });
 const off = (name) => ({ name, enabled: false });
@@ -118,5 +118,14 @@ for (const t of ["", "1girl, solo", "x BREAK y BREAK z", "A woman, in prose.  Tw
 // No comma next to BREAK; anything without the uppercase keyword is untouched.
 assert.equal(tidyBreaks("a, b, BREAK 1girl, c BREAK, d ,BREAK e"), "a, b BREAK 1girl, c BREAK d BREAK e");
 for (const t of ["", "1girl, solo", "breakfast, BREAKING, outbreak", "x BREAK y"]) assert.equal(tidyBreaks(t), t);
+
+// Underscores become spaces everywhere except inside [[Name]] markers; no emoticon exceptions.
+assert.equal(underscoresToSpaces("long_hair, closed_eyes BREAK [[Altena_Latis]], looking_at_viewer, ^_^"),
+    "long hair, closed eyes BREAK [[Altena_Latis]], looking at viewer, ^ ^");
+for (const t of ["", undefined, "1girl, long hair"]) assert.equal(underscoresToSpaces(t), t);
+// Typed triggers are inserted as typed, and a trigger already in the segment in the other form isn't doubled.
+assert.equal(resolveSubjectMarkers(underscoresToSpaces("a BREAK [[Alice]], green_eyes, smile"), duo), "a BREAK xyz_alice, green eyes, smile");
+assert.equal(resolveSubjectMarkers("a BREAK [[Alice_Smith]], smile", new Map([["alice smith", { name: "Alice Smith", triggers: ["as_v1"] }]])),
+    "a BREAK as_v1, smile");
 
 console.log("subject-triggers: ok");

@@ -85,7 +85,8 @@ test("markers become each person's trigger words, in that person's segment", asy
     // Names are trimmed: some card names end in a space.
     expect(instructions[0]).toContain(`Identity markers: ${char.trim()}, ${persona.trim()}.`);
     // Each person's words open their own segment; the general trigger stays at the end.
-    expect(body).toContain("hug BREAK e2e_char_tag, e2e_char_eyes, long_hair, smile BREAK e2e_persona_tag, military_jacket BREAK indoors, bedroom, e2e_general_tag");
+    // The model's underscores become spaces; typed trigger words are sent exactly as typed.
+    expect(body).toContain("hug BREAK e2e_char_tag, e2e_char_eyes, long hair, smile BREAK e2e_persona_tag, military jacket BREAK indoors, bedroom, e2e_general_tag");
     expect(body).not.toContain(`[[${char}]]`);
     expect(body).not.toContain(`[[${persona}]]`);
     expect(errors).toEqual([]);
@@ -102,6 +103,6 @@ test("with the LoRA off, markers are removed and no trigger words are added", as
     expect(body).not.toContain("e2e_char_tag");
     expect(body).not.toContain("e2e_general_tag");
     // A stored prompt may still carry markers (swipe after the LoRA went off): never sent on.
-    expect(body).toContain("masterpiece, hug BREAK long_hair BREAK jacket BREAK indoors, bedroom");
+    expect(body).toContain("masterpiece, hug BREAK long hair BREAK jacket BREAK indoors, bedroom");
     expect(body).not.toContain("[[");
 });
