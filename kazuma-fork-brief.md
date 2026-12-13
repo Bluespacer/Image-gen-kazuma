@@ -52,7 +52,7 @@ git fetch --all
   - `feat/past-message-gen` (Feature A — priority)
   - `feat/detailed-prompts` (Feature B)
   - `feat/tag-autocomplete` (Feature C)
-  - `feat/context-macros` (Feature D — optional, only if time remains)
+  - ~~`feat/context-macros` (Feature D — optional, only if time remains)~~ **Dropped** (2026-12): built as PR #4, then closed unmerged.
 - If the person starting this session names only one feature, do only that one.
 
 ### First commit, on `main`: `CLAUDE.md`
@@ -261,6 +261,9 @@ e.g. `long_hair,0,5351430,"longhair"`. Category: 0 general, 1 artist, 3 copyrigh
 
 ## 7. Feature D — Context macros (`feat/context-macros`) — optional, lowest priority
 
+> **Dropped (2026-12).** Built as PR #4, then closed unmerged: the features are no longer wanted.
+> The rest of this section is kept as a record only.
+
 Only if A–C are done. carmex supports two extra placeholders in the image-gen context preset's
 system prompt; Deaquay has neither:
 - `{{summaryception}}` — reads the Summaryception extension's summary from
@@ -374,4 +377,4 @@ Source: `const DEFAULT_SYSTEM_PROMPT` in `carmex/chat:index.js`.
   `Scene=`, `Style Constraint=`, `Perspective=`) — Deaquay supplies these itself.
 - The `Rules=` paragraph, including its `{{// … }}` comment and `<professional_legality>` block.
   bluespacer will add his own rules by hand during local testing.
-- `{{summaryception}}` — handled by Feature D if implemented.
+- `{{summaryception}}` — was to be handled by Feature D, which was dropped.

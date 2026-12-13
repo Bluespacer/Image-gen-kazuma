@@ -81,6 +81,14 @@ and the made-up LoRA name never reaches ComfyUI. Your LoRA list and Diagnostic M
   general trigger still goes at the end.
 - With the LoRA off, no marker line is sent and leftover markers are removed.
 
+### Final prompt visibility (`final-prompt.spec.mjs`)
+
+Uses Diagnostic Mode and answers the ComfyUI request with a 1x1 PNG, so nothing is rendered. Your
+LoRA list, suffix and Diagnostic Mode are restored; the tiny image stays in the scratch chat.
+- The popup's *Will be sent as* line follows the edited text and matches what is sent.
+- The image keeps the plain prompt as its title and the sent one as `kazuma_sent_prompt`.
+- The enlarged view shows it as a read-only *Sent as* line.
+
 ### Dev harness (cloud / Linux only)
 
 ```bash

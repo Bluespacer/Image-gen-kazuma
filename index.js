@@ -4,13 +4,14 @@ import { saveBase64AsFile } from "../../../utils.js";
 import { humanizedDateTime } from "../../../RossAscends-mods.js";
 import { Popup, POPUP_TYPE } from "../../../popup.js";
 import {
-    LORA_STEP, MAX_LORAS, appearanceKey, clampWeight, collectLoraTriggers, findProfileForContext,
+    LORA_STEP, MAX_LORAS, appearanceKey, clampWeight, findProfileForContext,
     importLorasFromPowerNode, makeLora, migrateAppearanceToCharacters, migrateSettingsToProfiles,
     powerNodeIsClaimed, resolveLoraPlaceholder, speakerAvatar, writePowerLoraNode,
 } from "./loras.js";
 import { ANTI_ROLEPLAY_GUARD, PERSPECTIVES, PROMPT_FORMATS, STYLE_CONSTRAINTS, pickInstruction } from "./prompt-knobs.js";
 import { historyWindow, latestTrackerUpTo, resolveSceneIndex } from "./scene-target.js";
-import { activeSubjects, markerInstruction, resolveSubjectMarkers, tidyBreaks, underscoresToSpaces } from "./subject-triggers.js";
+import { activeSubjects, markerInstruction } from "./subject-triggers.js";
+import { buildFinalPrompt } from "./final-prompt.js";
 
 const extensionName = "Image-gen-kazuma";
 const extensionFolderPath = `scripts/extensions/third-party/${extensionName}`;
@@ -894,10 +895,14 @@ async function onGeneratePrompt(opts = {}) {
             <div style="display: flex; flex-direction: column; gap: 10px;">
             <p><b>Review generated prompt:</b></p>
             <textarea class="text_pole" rows="6" style="width:100%; resize:vertical; font-family:monospace;">${generatedText}</textarea>
+            <div class="kazuma-sent-as"><b>Will be sent as:</b> <span></span></div>
             </div>
             `);
             let currentText = generatedText;
-            $content.find("textarea").on("input", function() { currentText = $(this).val(); });
+            // LoRA triggers, the suffix and [[Name]] markers are applied after this popup; show the result.
+            const showSentAs = () => $content.find(".kazuma-sent-as span").text(finalPromptFor(currentText));
+            showSentAs();
+            $content.find("textarea").on("input", function() { currentText = $(this).val(); showSentAs(); });
             const popup = new Popup($content, POPUP_TYPE.CONFIRM, "Diagnostic Mode", { okButton: "Send", cancelButton: "Stop" });
             const confirmed = await popup.show();
 
@@ -951,12 +956,20 @@ async function generateWithComfy(positivePrompt, target = null) {
         finalSeed = Math.floor(Math.random() * 1000000000);
     }
 
+    // Taken now, not when the image comes back: the LoRAs may be toggled during a long render.
+    const sentPrompt = finalPromptFor(positivePrompt);
     workflow = injectParamsIntoWorkflow(workflow, positivePrompt, finalSeed);
 
     try {
         toastr.info("Sending to ComfyUI...", "Image Gen Kazuma");
-        await runGeneration(url, workflow, positivePrompt, target);
+        await runGeneration(url, workflow, positivePrompt, target, sentPrompt);
     } catch(e) { toastr.error("Comfy Error: " + e.message); }
+}
+
+// What "*input*" will be filled with for this text, with the current LoRAs, suffix and names.
+function finalPromptFor(text) {
+    const ctx = getContext();
+    return buildFinalPrompt(text, extension_settings[extensionName], { charName: ctx.name2, personaName: ctx.name1 });
 }
 
 function injectParamsIntoWorkflow(workflow, promptText, finalSeed) {
@@ -968,10 +981,7 @@ function injectParamsIntoWorkflow(workflow, promptText, finalSeed) {
     // Triggers of the LoRAs that are on, then the profile-wide suffix, appended after whatever the
     // model wrote. Toggling a LoRA carries its trigger words with it.
     // [[Name]] markers become that person's trigger words, inside the segment the LLM put them in.
-    const ctx = getContext();
-    promptText = resolveSubjectMarkers(underscoresToSpaces(tidyBreaks(promptText)), activeSubjects(loras, s.loraSubjects), { charName: ctx.name2, personaName: ctx.name1 });
-    const extras = [collectLoraTriggers(loras, s.loraTriggers), (s.customPositive || "").trim()].filter(Boolean);
-    promptText = [promptText, ...extras].filter(Boolean).join(", ");
+    promptText = finalPromptFor(promptText);
     let seedInjected = false;
 
     for (const nodeId in workflow) {
@@ -1047,7 +1057,7 @@ async function onImageSwiped(data) {
 // Note this makes any disconnect cancel the render: reloading the ST tab kills an in-flight job.
 const GENERATION_TIMEOUT_MS = 20 * 60 * 1000;
 
-async function runGeneration(baseUrl, workflow, positivePrompt, target) {
+async function runGeneration(baseUrl, workflow, positivePrompt, target, sentPrompt) {
     showKazumaProgress("Rendering Image...");
 
     // Pin the chat this generation belongs to. saveChat() writes the live chat array to whatever
@@ -1075,7 +1085,7 @@ async function runGeneration(baseUrl, workflow, positivePrompt, target) {
         console.log(`[${extensionName}] generated ${format} image (${data.length} b64 chars)`);
 
         showKazumaProgress("Saving...");
-        await insertImageToChat(`data:image/${format};base64,${data}`, positivePrompt, target, originChatId);
+        await insertImageToChat(`data:image/${format};base64,${data}`, positivePrompt, target, originChatId, sentPrompt);
     } catch (e) {
         if (e.name === 'TimeoutError') {
             toastr.error("Timed out waiting for ComfyUI.", "Image Gen Kazuma");
@@ -1104,7 +1114,7 @@ function compressImage(base64Str, format = "jpeg", quality = 0.9) {
 }
 
 // --- SAVE TO SERVER ---
-async function insertImageToChat(dataUrl, promptText, target = null, originChatId = getCurrentChatId()) {
+async function insertImageToChat(dataUrl, promptText, target = null, originChatId = getCurrentChatId(), sentPrompt = "") {
     try {
         let base64FullURL = dataUrl;
 
@@ -1138,6 +1148,9 @@ async function insertImageToChat(dataUrl, promptText, target = null, originChatI
             generation_type: "free",
             kazuma: true, // ours: lets swipe-to-vary work on images inside other messages' galleries
         };
+        // What ComfyUI actually got (triggers, suffix, resolved markers), like ST's {{prefixedPrompt}}.
+        // Shown in the enlarged view only; the title stays plain so a swipe doesn't add triggers twice.
+        if (sentPrompt) mediaAttachment.kazuma_sent_prompt = sentPrompt;
 
         // Rendering, compressing and saving the image took a while. If the user switched chats in
         // the meantime, target.message points into the old chat array and saveChat() would write the
@@ -1206,6 +1219,13 @@ function makePromptEditable(code) {
         generateWithComfy(prompt, { message, element: $(`.mes[mesid="${messageId}"]`) });
     });
     $(code).closest("pre").after(btn);
+
+    // Read-only: what this image was actually made from. Older images don't have it.
+    if (media.kazuma_sent_prompt && media.kazuma_sent_prompt !== media.title) {
+        const sentAs = $('<div class="kazuma-sent-as"><b>Sent as:</b> <span></span></div>');
+        sentAs.find("span").text(media.kazuma_sent_prompt);
+        btn.after(sentAs);
+    }
 }
 
 new MutationObserver(() => {
