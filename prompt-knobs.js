@@ -118,7 +118,8 @@ Segment 1 — shared composition, in this order:
 2. Subject-count tags: \`1girl, 1boy\`, \`2girls\` or \`2boys\`, matching the two people.
 3. Only tags for what the two do together, as applicable from: ${BOORU_VOCAB.interaction} (use the PostureAndInteraction fields in SCENE STATE, if present). A posture one person holds on their own (standing, sitting, crossed_arms, …) goes in that person's segment, not here.
 4. Any additional focus or action tags that capture the key narrative detail of the scene and involve both people or the scene as a whole. A state or action of one person only (unconscious, restrained, holding_weapon, …) goes in that person's segment, not here.
-5. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level): ${BOORU_VOCAB.angle}
+5. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level; never more than one): ${BOORU_VOCAB.angle}
+Segment 1 never contains \`indoors\` or any room, location or furniture tag: those are written once, in segment 4 only.
 
 Segment 2 — person A only:
 1. This person's own count tag: \`1girl\` or \`1boy\`.

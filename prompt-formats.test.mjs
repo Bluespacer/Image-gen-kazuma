@@ -57,7 +57,8 @@ assert.equal(template.match(/ BREAK /g).length, 3);
 // Quality leads the shared segment; the room goes last, where the suffix gets appended.
 const seg = (n) => booru_2p.split(`Segment ${n} —`)[1].split(/\nSegment \d —|\nRules:/)[0];
 assert.match(seg(1), /^ shared composition[\s\S]*\n1\. masterpiece, best_quality/);
-assert.doesNotMatch(seg(1), /indoors/);
+assert.match(seg(1), /Segment 1 never contains `indoors` or any room, location or furniture tag: those are written once, in segment 4 only\./);
+assert.match(seg(1), /never more than one\): /);
 assert.match(seg(4), /indoors/);
 assert.match(seg(4), /Location field in SCENE STATE if present, otherwise from the scene text/);
 assert.match(seg(2), /StateOfDress/);
