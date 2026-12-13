@@ -17,6 +17,9 @@
 const MARKER = /\[\[\s*([^[\]]+?)\s*\]\]/g;
 const BREAK_SPLIT = /(\s*\bBREAK\b\s*)/;
 
+/** `a, BREAK b` / `a BREAK, b` -> `a BREAK b`: BREAK is a separator, not a tag. */
+export const tidyBreaks = (text) => text && String(text).replace(/[\s,]*\bBREAK\b[\s,]*/g, " BREAK ");
+
 const key = (name) => String(name || "").trim().toLowerCase();
 const splitTags = (text) => String(text || "").split(",").map(t => t.trim()).filter(Boolean);
 

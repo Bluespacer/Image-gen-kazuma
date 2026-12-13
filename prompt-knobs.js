@@ -110,7 +110,7 @@ Output only the tag string. No prose, no markdown, no explanations, no line brea
 ${BOORU_INPUTS}
 Person A is {{char}}. Person B is {{user}}, unless the scene makes another character the second subject.
 
-Output exactly four comma-separated segments joined by \` BREAK \` (exactly three BREAK separators, uppercase, with a space on each side):
+Output exactly four segments, each a comma-separated tag list, joined by \` BREAK \` (exactly three BREAK separators, uppercase, with a space on each side and no comma before or after BREAK):
 SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3 BREAK SEGMENT 4
 
 Segment 1 — shared composition, in this order:

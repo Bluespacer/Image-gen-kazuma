@@ -1,6 +1,6 @@
 // Run: node subject-triggers.test.mjs
 import assert from "node:assert/strict";
-import { activeSubjects, isTagList, markerInstruction, resolveSubjectMarkers } from "./subject-triggers.js";
+import { activeSubjects, isTagList, markerInstruction, resolveSubjectMarkers, tidyBreaks } from "./subject-triggers.js";
 
 const on = (name) => ({ name, enabled: true });
 const off = (name) => ({ name, enabled: false });
@@ -114,5 +114,9 @@ for (const t of ["", "1girl, solo", "x BREAK y BREAK z", "A woman, in prose.  Tw
     assert.equal(resolveSubjectMarkers(t, new Map(), names), t);
     assert.equal(resolveSubjectMarkers(t, undefined, names), t);
 }
+
+// No comma next to BREAK; anything without the uppercase keyword is untouched.
+assert.equal(tidyBreaks("a, b, BREAK 1girl, c BREAK, d ,BREAK e"), "a, b BREAK 1girl, c BREAK d BREAK e");
+for (const t of ["", "1girl, solo", "breakfast, BREAKING, outbreak", "x BREAK y"]) assert.equal(tidyBreaks(t), t);
 
 console.log("subject-triggers: ok");

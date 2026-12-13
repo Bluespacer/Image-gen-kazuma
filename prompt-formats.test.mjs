@@ -49,6 +49,8 @@ assert.doesNotMatch(booru_1p, /BREAK/);
 
 // booru_2p: exactly three BREAK separators, four segments, A/B assignment, no cross-contamination.
 assert.match(booru_2p, /exactly three BREAK separators/);
+assert.match(booru_2p, /no comma before or after BREAK/);
+assert.doesNotMatch(booru_2p, /comma-separated segments/, "reads as 'put commas between segments'");
 const template = booru_2p.split("\n").find((l) => l.startsWith("SEGMENT 1"));
 assert.equal(template, "SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3 BREAK SEGMENT 4");
 assert.equal(template.match(/ BREAK /g).length, 3);
