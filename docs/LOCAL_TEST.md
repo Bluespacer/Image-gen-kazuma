@@ -72,6 +72,15 @@ and ST's server log.
 - The anti-roleplay checkbox exists and mirrors the saved setting.
 - Picking a new format saves it; the test then restores your previous choice.
 
+### Per-person LoRA triggers (`subject-triggers.spec.mjs`)
+
+Uses Diagnostic Mode to set the prompt, and intercepts the ComfyUI request, so nothing is rendered
+and the made-up LoRA name never reaches ComfyUI. Your LoRA list and Diagnostic Mode are restored.
+- The LLM instruction names the people with triggers (`Identity markers: …`).
+- `[[Name]]` markers become that person's words at the start of their own segment; the LoRA's
+  general trigger still goes at the end.
+- With the LoRA off, no marker line is sent and leftover markers are removed.
+
 ### Dev harness (cloud / Linux only)
 
 ```bash
@@ -124,13 +133,20 @@ two or three chat moments for every format, so they're comparable.
 - [ ] Booru 1p with Character Appearance empty and Include Tracker off: still sensible tags, no
       "CHARACTER DESCRIPTION" / "SCENE STATE" text leaking into the output.
 - [ ] **Booru, 2 people, BREAK**: exactly three ` BREAK ` separators. Segment 1 starts with
-      `masterpiece, best_quality`, then the count tags (`1girl, 1boy` …), interaction/pose, framing;
-      segment 2 only {{char}}'s hair/outfit/emotion/gaze; segment 3 only {{user}}'s; segment 4
+      `masterpiece, best_quality`, then the count tags (`1girl, 1boy` …), the pair's interaction
+      (`hug`, `face-to-face` …), framing - but no one-person posture like `standing` or `sitting`;
+      segment 2 starts with {{char}}'s own `1girl`/`1boy`, then only {{char}}'s hair/outfit/posture/state/emotion/gaze
+      (`standing` in both person segments when both stand); segment 3 only {{user}}'s; segment 4
       `indoors` + room. In the final prompt (enlarged image view) LoRA triggers and the Positive
       Prompt Suffix come after the room, not in {{user}}'s segment. Note any attribute in the
       wrong segment.
 - [ ] Booru 2p with a tracker that has a `Location` field: the room tags follow it. Without one:
       the room still comes from the message text.
+- [ ] **Per-person triggers**: in Manage LoRAs, open People on a multi-character LoRA, add
+      {{char}} and your persona with their trigger words. Booru 2p with Diagnostic Mode on: the
+      review popup shows `[[Name]]` at the start of segments 2 and 3. The enlarged image view
+      shows the markers; the image matches the right person to the right words. Change a
+      trigger, swipe: the new words are used. Turn the LoRA off, swipe: no markers, no words.
 - [ ] Booru 2p image, with a BREAK-aware encoder (smZ "CLIP Text Encode++") in the workflow: the two
       people keep their own hair/outfit colors. Then with stock CLIPTextEncode: expect bleed.
 - [ ] **Natural language (detailed review)**: output is one prose prompt with no headers, bullets,

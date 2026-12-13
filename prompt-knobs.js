@@ -64,6 +64,10 @@ export const BOORU_VOCAB = {
     emotion: "angry, blank_eyes, blush, clenched_teeth, crying, embarrassed, evil_smile, glaring, grin, hand_on_own_face, hands_on_own_cheeks, happy, heavy_breathing, laughing, light_smile, nervous, open_mouth, parted_lips, raised_eyebrows, saliva, scared, sleepy, smile, smug, streaming_tears, surprised, tears, tongue_out, wide-eyed",
     gaze: "averting_eyes, closed_eyes, sideways_glance, looking_at_viewer, looking_away, looking_back, looking_down, looking_to_the_side, looking_up",
     pose: "arched_back, arm_support, bent_over, breast_press, crossed_arms, crossed_legs, doggystyle, face-to-face, hands_up, hugging_own_legs, lying, missionary, on_back, on_one_knee, on_side, on_stomach, outstretched_arm, own_hands_clasped, own_hands_together, reclining, sitting, sitting_on_lap, sleeping, spread_arms, spread_legs, standing, standing_on_one_leg, straddling, stretching, under_covers",
+    // booru_2p splits `pose` in two: what the pair does together goes in the shared segment, what
+    // one person does on their own goes in that person's segment. Together they cover all of `pose`.
+    interaction: "breast_press, doggystyle, face-to-face, holding_hands, hug, kiss, missionary, sitting_on_lap, straddling",
+    posture: "arched_back, arm_support, bent_over, crossed_arms, crossed_legs, hands_up, hugging_own_legs, lying, on_back, on_one_knee, on_side, on_stomach, outstretched_arm, own_hands_clasped, own_hands_together, reclining, sitting, sleeping, spread_arms, spread_legs, standing, standing_on_one_leg, stretching, under_covers",
     framing: "portrait, cowboy_shot, upper_body, full_body, profile",
     angle: "from_above, from_behind, from_below, from_side",
 };
@@ -106,30 +110,34 @@ Output only the tag string. No prose, no markdown, no explanations, no line brea
 ${BOORU_INPUTS}
 Person A is {{char}}. Person B is {{user}}, unless the scene makes another character the second subject.
 
-Output exactly four comma-separated segments joined by \` BREAK \` (exactly three BREAK separators, uppercase, with a space on each side):
+Output exactly four segments, each a comma-separated tag list, joined by \` BREAK \` (exactly three BREAK separators, uppercase, with a space on each side and no comma before or after BREAK):
 SEGMENT 1 BREAK SEGMENT 2 BREAK SEGMENT 3 BREAK SEGMENT 4
 
 Segment 1 — shared composition, in this order:
 1. masterpiece, best_quality
 2. Subject-count tags: \`1girl, 1boy\`, \`2girls\` or \`2boys\`, matching the two people.
-3. The interaction between them and its pose tags, as applicable from: ${BOORU_VOCAB.pose} (use each person's PostureAndInteraction field in SCENE STATE, if present)
-4. Any additional focus or action tags that capture the key narrative detail of the scene.
-5. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level): ${BOORU_VOCAB.angle}
+3. Only tags for what the two do together, as applicable from: ${BOORU_VOCAB.interaction} (use the PostureAndInteraction fields in SCENE STATE, if present). A posture one person holds on their own (standing, sitting, crossed_arms, …) goes in that person's segment, not here.
+4. Any additional focus or action tags that capture the key narrative detail of the scene and involve both people or the scene as a whole. A state or action of one person only (unconscious, restrained, holding_weapon, …) goes in that person's segment, not here.
+5. Exactly 1 framing tag from: ${BOORU_VOCAB.framing}. Optionally 1 angle tag if non-neutral (omit for eye-level; never more than one): ${BOORU_VOCAB.angle}
+Segment 1 never contains \`indoors\` or any room, location or furniture tag: those are written once, in segment 4 only.
 
 Segment 2 — person A only:
-1. Static appearance: hair color, hair length, eye color, body type (from CHARACTER DESCRIPTION, if present).
-2. Visible outfit only (top to bottom) from person A's Outfit field in SCENE STATE, if present, adjusted by their StateOfDress field, if present (leave out what has been removed). Do not include underwear or intimate clothing unless it is visibly exposed in the scene.
-3. 1–5 emotion tags selected from: ${BOORU_VOCAB.emotion}
-4. Exactly 1 gaze tag from: ${BOORU_VOCAB.gaze}
+1. This person's own count tag: \`1girl\` or \`1boy\`.
+2. Static appearance: hair color, hair length, eye color, body type (from CHARACTER DESCRIPTION, if present).
+3. Visible outfit only (top to bottom) from person A's Outfit field in SCENE STATE, if present, adjusted by their StateOfDress field, if present (leave out what has been removed). Do not include underwear or intimate clothing unless it is visibly exposed in the scene.
+4. This person's own posture and hand/arm tags, as applicable from: ${BOORU_VOCAB.posture} (use person A's PostureAndInteraction field in SCENE STATE, if present). If both people hold the same posture, each person's segment gets the tag (e.g. \`standing\` in both).
+5. This person's own state and action tags that capture the key narrative detail (e.g. \`unconscious\`, \`restrained\`, \`holding_cup\`), if any.
+6. 1–5 emotion tags selected from: ${BOORU_VOCAB.emotion}
+7. Exactly 1 gaze tag from: ${BOORU_VOCAB.gaze}
 
-Segment 3 — person B only: the same four fields as segment 2, for person B.
+Segment 3 — person B only: the same seven fields as segment 2, for person B.
 
 Segment 4 — environment only:
 1. Always output \`indoors\` plus 1–2 specific room tags, derived from the Location field in SCENE STATE if present, otherwise from the scene text (e.g. \`bedroom\`, \`castle_interior\`). Never use corridor, hallway, staircase, or outdoor tags. Never add any person, crowd, or character to the background tags.
 
 Rules:
-- Never put a person's attributes in the other person's segment. Each person's hair, eyes, body, outfit, emotion and gaze appear only in that person's segment.
-- No person attributes in segments 1 and 4. No subject-count, pose, framing, angle or room tags in segments 2 and 3. No room tags outside segment 4.
+- Never put a person's attributes in the other person's segment. Each person's hair, eyes, body, outfit, posture, state, emotion and gaze appear only in that person's segment.
+- No person attributes in segments 1 and 4, including one person's own posture, state or action tags. No interaction, framing, angle or room tags in segments 2 and 3, and no subject-count tags there other than that person's own \`1girl\` / \`1boy\`. No room tags outside segment 4.
 - Only include tags that apply to the current scene.
 - Aim for concise output (~60 tags or fewer in total).`;
 

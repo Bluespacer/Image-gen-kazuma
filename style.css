@@ -281,3 +281,34 @@
     0% { background-position: 0 0; }
     100% { background-position: 20px 0; }
 }
+
+/* People in a multi-character LoRA: one name + trigger line each, under the row. */
+.kazuma-lora-edit .kz-subjects {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 12px;
+    border-left: 1px dashed var(--smart-border-color);
+}
+
+.kazuma-lora-edit .kz-subject {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.kazuma-lora-edit .kz-s-name {
+    flex: 0 0 30%;
+    font-size: 12px;
+}
+
+.kazuma-lora-edit .kz-s-trigger {
+    flex: 1;
+    font-size: 12px;
+}
+
+.kazuma-lora-edit .kz-s-add {
+    align-self: flex-start;
+    font-size: 12px;
+}
